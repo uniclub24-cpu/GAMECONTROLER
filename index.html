@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>페리 산타 관제</title>
+<title>페리 프로모션 관제</title>
 <style>
 :root{--bg:#f4f1ec;--card:#fff;--ink:#2b2420;--mut:#7d7068;--line:#e5ddd2;--red:#e63946;--red2:#b5232f;--green:#1f9d76;--amber:#e9a23b;--blue:#3a7bd5;--soft:#faf6f0}
 *{box-sizing:border-box}
@@ -107,7 +107,7 @@ table{border-collapse:collapse;width:100%;font-size:14px}th,td{text-align:left;p
 </div></div>
 
 <div id="top">
- <div class="brand">🎄 페리 프로모션 관제 <small style="font-size:12px;font-weight:400;color:var(--mut)">v12</small></div>
+ <div class="brand">🎄 페리 프로모션 관제 <small style="font-size:12px;font-weight:400;color:var(--mut)">v13</small></div>
  <span id="modeBadge" class="badge b-co"></span><span id="conn" class="badge b-on"></span>
  <div class="sp"></div>
  <button id="btnSound" class="need">🔇 소리 켜기</button>
@@ -123,7 +123,7 @@ table{border-collapse:collapse;width:100%;font-size:14px}th,td{text-align:left;p
 <main>
  <section id="board">
   <div class="bhead"><b>태블릿 배치판</b><span id="cnt" class="hint"></span><span class="hint">· 카드 윗줄을 잡고 끌어서 옮겨요</span><div class="sp"></div><select id="gFilter" title="게임별 보기" style="width:auto"></select>
-   <label class="hint" style="margin-left:6px">운영 게임</label><select id="actGame" style="width:auto"><option value="all">모든 게임</option><option value="xmas">산타 굴뚝배달</option><option value="sled">PELI SLIDE</option><option value="tree">페리 크리스마스</option><option value="catch">떨어지는 선물 받기</option><option value="run">페리치킨런</option><option value="off">게임 끄기</option></select><button id="allOn">전체 띄우기</button><button id="allOff" class="force">🧾 모두 주문화면으로</button><button id="autoLay">정렬</button><button class="pri" id="addTab">＋ 태블릿 추가</button></div>
+   <label class="hint" style="margin-left:6px">운영 게임</label><select id="actGame" style="width:auto"><option value="all">모든 게임</option><option value="xmas">페리 산타 (굴뚝배달)</option><option value="sled">PELI SLIDE</option><option value="tree">트리 점프</option><option value="run">점프 런</option><option value="catch">선물 드롭</option><option value="off">게임 끄기</option></select><button id="allOn">전체 띄우기</button><button id="allOff" class="force">🧾 모두 주문화면으로</button><button id="autoLay">정렬</button><button class="pri" id="addTab">＋ 태블릿 추가</button></div>
   <div id="stockBar"></div><div id="floor"></div>
  </section>
  <aside id="feed"><div class="fh"><b>실시간 · 오늘 성공</b><span id="feedCnt" class="hint"></span></div><div id="list"></div></aside>
@@ -154,7 +154,7 @@ table{border-collapse:collapse;width:100%;font-size:14px}th,td{text-align:left;p
  <div class="sec">기간 · 중복 방지</div>
  <div class="f"><label>쿠폰 유효기간(일)</label><input id="sExp" type="number" min="1" max="365" style="width:100px"></div>
  <div class="f"><label>개인정보 보유(일)</label><input id="sRet" type="number" min="0" max="365" style="width:100px"><small>쿠폰 유효기간이 끝난 뒤 이 기간이 지나면 이름·번호 파기 대상</small></div>
- <div class="f"><label>성공 후 자동 리셋(시간)</label><input id="sRst" type="number" min="1" max="24" step="0.5" style="width:100px"><small>"새 손님" 버튼을 깜빡해도 이 시간이 지나면 다시 열려요</small></div>
+ <div class="f"><label>성공 후 자동 리셋(시간)</label><label style="width:auto;display:inline-flex;align-items:center;gap:6px;margin-right:10px"><input type="checkbox" id="sRstMan" style="width:auto"> 관제 RESET 할 때까지 잠금</label><input id="sRst" type="number" min="0.5" max="24" step="0.5" style="width:100px"><small>체크하면 보상 받은 테이블은 「🔁 다시 도전」을 누를 때까지 게임만 가능해요 (최대 30일). 끄면 적어 둔 시간이 지나면 자동으로 다시 열려요.</small></div>
  <div class="f"><label>캠페인 이름</label><input id="sCamp" style="width:200px"><small>같은 번호는 캠페인당 1회만 가능 · 이름을 바꾸면 모두 다시 참여할 수 있어요</small></div>
  <div class="sec">쿠폰 종류 (태블릿 쿠폰 화면에 그대로 표시)</div>
  <div id="sCoupons"></div>
@@ -189,8 +189,8 @@ table{border-collapse:collapse;width:100%;font-size:14px}th,td{text-align:left;p
    - 없으면 같은 규칙을 흉내 내는 데모 저장소(localStorage)로 동작합니다. */
 const XB=(function(){
  const DEF_CONFIG={
-  mode:'coupon',active_game:'all',tablet_game:{},campaign:'xmas2026',expiry_days:30,retention_days:30,reset_hours:2,capture_msg:'쿠폰 사진을 찍어가세요! 다음 방문시 사용가능',
-  games:[{id:'xmas',name:'페리 산타 굴뚝배달',enabled:true,campaign:'xmas2026',own:false},{id:'sled',name:'PELI SLIDE',enabled:true,campaign:'xmas2026',own:false}],
+  mode:'coupon',active_game:'all',tablet_game:{},campaign:'xmas2026',expiry_days:30,retention_days:30,reset_hours:720,capture_msg:'쿠폰 사진을 찍어가세요! 다음 방문시 사용가능',
+  games:[{id:'xmas',name:'페리 산타 굴뚝배달',enabled:true,campaign:'xmas2026',own:false},{id:'sled',name:'PELI SLIDE',enabled:true,campaign:'xmas2026',own:false},{id:'tree',name:'트리 점프',enabled:true,campaign:'xmas2026',own:false},{id:'run',name:'점프 런',enabled:true,campaign:'xmas2026',own:false},{id:'catch',name:'선물 드롭',enabled:true,campaign:'xmas2026',own:false}],
   coupons:[
    {id:'drink',name:'음료 1잔',prefix:'dk',img:null,codeY:84,on:true},
    {id:'fries',name:'감자튀김(소)',prefix:'fr',img:null,codeY:84,on:true},
@@ -456,7 +456,8 @@ async function tick(){
  }catch(e){failCount++;$('conn').textContent='● 연결 끊김';$('conn').className='badge b-bad';
   if(failCount>=2){$('banner').style.display='block';$('banner').textContent='서버와 연결이 끊겼어요 ('+e.message+') — 자동으로 다시 시도 중';}}
 }
-const EXTRA_GAMES=[{id:'tree',name:'페리 크리스마스',enabled:true,own:false},{id:'catch',name:'떨어지는 선물 받기',enabled:true,own:false},{id:'run',name:'페리치킨런',enabled:true,own:false}];
+/* 미니게임 천국(허브) 게임: 서버 설정에 없으면 목록에 붙여 보여 주고, 설정 저장 시 함께 저장 → 켜고 끄기가 허브 랜딩에 반영 */
+const EXTRA_GAMES=[{id:'tree',name:'트리 점프',enabled:true,campaign:'xmas2026',own:false},{id:'run',name:'점프 런',enabled:true,campaign:'xmas2026',own:false},{id:'catch',name:'선물 드롭',enabled:true,campaign:'xmas2026',own:false}];
 function games(){const b=(CONF.games&&CONF.games.length)?CONF.games:XB.DEF_CONFIG.games;return b.concat(EXTRA_GAMES.filter(e=>!b.some(g=>g.id===e.id)));}
 function gName(id){if(id==='hub')return'미니게임 천국';const g=games().find(x=>x.id===id);return g?g.name:(id||'');}
 function fillGF(){const el=$('gFilter');const sig=games().map(g=>g.id+g.name).join('|');if(el._sig===sig)return;el._sig=sig;
@@ -473,7 +474,7 @@ function newWin(w){
  el.innerHTML='<div class="em">🎉</div><div style="flex:1"><div class="big">프로모션 성공! '+esc(tableText(w.table_label||w.tablet_no))+'</div><div class="sub">'+esc(w.prize_name||'')+' · '+(onsite?'현장에서 증정해 주세요':w.mode==='capture'?'쿠폰 캡처 안내 중':'쿠폰 발급 진행 중')+' · No.'+esc(w.serial)+'</div></div><button>'+(onsite?'증정 완료':'확인')+'</button>';
  el.querySelector('button').onclick=async()=>{if(onsite){try{await XB.winUpdate(w.id,{served:true});}catch(e){toast('저장 실패: '+e.message);return;}}closeAlert(w.id);tick();};
  $('alerts').appendChild(el);alertsOpen.set(w.id,el);chime(true);updTitle();
- {const tl=tableText(w.table_label||numOf(w.tablet_no));const gn={sled:'펠리 슬라이드',tree:'페리 크리스마스',catch:'선물 받기',run:'페리치킨런'}[w.game]||'굴뚝배달';say(tl+' '+gn+' 성공! '+(w.prize_name||'')+(onsite?', 현장 증정해 주세요':''));notify('프로모션 성공 · '+tl,gn+' · '+(w.prize_name||''));stockAt=0;}
+ {const tl=tableText(w.table_label||numOf(w.tablet_no));const gn={sled:'펠리 슬라이드',tree:'트리 점프',catch:'선물 드롭',run:'점프 런'}[w.game]||'페리 산타';say(tl+' '+gn+' 성공! '+(w.prize_name||'')+(onsite?', 현장 증정해 주세요':''));notify('프로모션 성공 · '+tl,gn+' · '+(w.prize_name||''));stockAt=0;}
  if(!onsite)setTimeout(()=>closeAlert(w.id),15000);
 }
 function closeAlert(id){const e=alertsOpen.get(id);if(e){e.remove();alertsOpen.delete(id);}updTitle();}
@@ -483,7 +484,7 @@ function remind(){if(!sound)return;const now=Date.now()+offset;
 
 /* ---------- 게임 선택 · 명령 확인 ---------- */
 const sent={};
-const GI={sled:'🛷 SLIDE ',tree:'🎄 트리 ',catch:'🎁 선물 ',run:'🐔 치킨런 ',xmas:'🎅 산타 '};
+const GI={sled:'🛷 SLIDE ',tree:'🎄 트리 ',catch:'🎁 선물 ',run:'🐔 점프런 ',xmas:'🎅 산타 '};
 const numOf=no=>String(no).replace(/^[STCR](?=\d)/,'');
 const labelOf=t=>t.table_label||numOf(t.tablet_no);
 function gameOfTab(t){const m=/^([STCR])\d/.exec(String(t.tablet_no));return m?{S:'sled',T:'tree',C:'catch',R:'run'}[m[1]]:'xmas';}
@@ -494,7 +495,7 @@ const hubGames=t=>String((t.meta||{}).games||'xmas,tree,catch,run').split(',');
 function tabPlays(t,g){return g==='all'||(isHub(t)?hubGames(t).includes(g):g===gameOfTab(t));}
 function tabSelected(t){return tabPlays(t,selFor(numOf(t.tablet_no)));}
 async function saveCfgPart(fn,msg){try{const c=JSON.parse(JSON.stringify(await XB.getConfig()));delete c._ver;fn(c);await XB.setConfig(c);CONF=Object.assign(c,{_ver:-1});toast(msg);tick();}catch(e){toast('저장 실패: '+e.message);}}
-async function setTableGame(n,v){await saveCfgPart(c=>{c.tablet_game=c.tablet_game||{};if(v)c.tablet_game[n]=v;else delete c.tablet_game[n];},n+'번 테이블 → '+({'':'기본',xmas:'굴뚝배달',sled:'썰매',tree:'페리 크리스마스',catch:'선물 받기',run:'페리치킨런',off:'게임 끄기'}[v])+' (5초 안에 반영)');}
+async function setTableGame(n,v){await saveCfgPart(c=>{c.tablet_game=c.tablet_game||{};if(v)c.tablet_game[n]=v;else delete c.tablet_game[n];},n+'번 테이블 → '+({'':'기본',xmas:'페리 산타',sled:'썰매',tree:'트리 점프',catch:'선물 드롭',run:'점프 런',off:'게임 끄기'}[v])+' (5초 안에 반영)');}
 $('actGame').onchange=async e=>{const v=e.target.value;await saveCfgPart(c=>{c.active_game=v;},'운영 게임: '+e.target.selectedOptions[0].textContent+' — 선택 안 된 앱은 자동으로 숨겨져요');};
 /* ---------- 재고 ---------- */
 let stockCnt={},stockAt=0;
@@ -528,13 +529,13 @@ function renderBoard(){
   const vis=isVis(t);el.classList.toggle('off',!vis);el.classList.toggle('locked',!!t.locked);el.classList.toggle('offline',!on2);
   const dot=el.querySelector('.dot');dot.className='dot '+(!on2?'':(['play','guide','win','ending','sled'].includes(t.state)?'play':'on'));
   const lab=el.querySelector('.lab');if(document.activeElement!==lab)lab.value=labelOf(t);
-  let stx=st;if(t.locked&&t.locked_until){const m=Math.max(0,Math.round((new Date(t.locked_until).getTime()-(Date.now()+offset))/60000));stx='성공 잠금 · '+m+'분 뒤 해제';}
+  let stx=st;if(t.locked&&t.locked_until){const m=Math.max(0,Math.round((new Date(t.locked_until).getTime()-(Date.now()+offset))/60000));stx=m>1440?'성공 잠금 · RESET 대기':'성공 잠금 · '+m+'분 뒤 해제';}
   else if(on2&&['hidden','icon'].includes(t.state))stx=STATE_TXT[t.state];
   el.querySelector('.st').textContent=stx;{const mt=t.meta||{};const gl=el.querySelector('.gm');if(gl)gl.textContent=on2&&mt.game?gName(mt.game)+(mt.ver?' v'+mt.ver:''):'';}
   const sw=el.querySelector('.sw');sw.classList.toggle('on',vis);el.querySelector('.swl').textContent=vis?'앱 띄움':'앱 숨김';
   el.querySelector('.rs').style.display=on2?'':'none';el.querySelector('.rs').textContent=t.locked?'🔁 다시 도전 (잠금 해제)':'🔁 다시 도전';
   {const tg=el.querySelector('.tg');if(document.activeElement!==tg)tg.value=((CONF.tablet_game||{})[numOf(t.tablet_no)])||'';
-   const g=gameOfTab(t),sg=selFor(numOf(t.tablet_no));el.classList.toggle('desel',!!g&&!tabPlays(t,sg));{const ic=el.querySelector('.gi');if(ic)ic.textContent=isHub(t)?'🎮 허브 ':GI[g];}
+   const g=gameOfTab(t),sg=selFor(numOf(t.tablet_no));el.classList.toggle('desel',!!g&&!tabPlays(t,sg));{const ic=el.querySelector('.gi');if(ic)ic.textContent=isHub(t)?'🎮 허브 ':GI[g];}{const so=el.querySelector('.tg option[value=sled]');if(so)so.hidden=isHub(t);}
    const mt=t.meta||{},ak=el.querySelector('.ak');const wait=t.cmd_seq&&String(mt.ack||'')!==String(t.cmd_seq)&&sent[t.tablet_no]&&Date.now()-sent[t.tablet_no]<60000;
    ak.textContent=!on2?'':(wait?(Date.now()-sent[t.tablet_no]>12000?'⚠ 명령 미확인 — 태블릿 확인 필요':'⏳ 명령 전달 중'):(sent[t.tablet_no]&&String(mt.ack||'')===String(t.cmd_seq)?'✓ 명령 받음':''));}
  });
@@ -542,7 +543,7 @@ function renderBoard(){
 }
 function makeCard(t){
  const el=document.createElement('div');el.className='tab';el.dataset.no=t.tablet_no;
- el.innerHTML='<div class="scr"><div class="r1"><span class="dot"></span><span class="gi">'+(isHub(t)?'🎮 허브 ':GI[gameOfTab(t)])+'</span>'+esc(t.tablet_no)+'<button class="x" title="삭제">×</button></div><input class="lab" maxlength="8" aria-label="테이블 번호"><div class="st"></div><div class="gm" style="font-size:11px;color:var(--mut)"></div><select class="tg" title="이 테이블 게임"><option value="">기본(운영 게임)</option><option value="xmas">굴뚝배달</option><option value="sled">PELI SLIDE</option><option value="tree">페리 크리스마스</option><option value="catch">선물 받기</option><option value="run">치킨런</option><option value="off">끄기</option></select><div class="ak"></div><button class="rs">🔁 다시 도전 (잠금 해제)</button><div class="r3"><span class="swl"></span><button class="sw" aria-label="앱 띄우기/숨기기"></button></div></div>';
+ el.innerHTML='<div class="scr"><div class="r1"><span class="dot"></span><span class="gi">'+(isHub(t)?'🎮 허브 ':GI[gameOfTab(t)])+'</span>'+esc(t.tablet_no)+'<button class="x" title="삭제">×</button></div><input class="lab" maxlength="8" aria-label="테이블 번호"><div class="st"></div><div class="gm" style="font-size:11px;color:var(--mut)"></div><select class="tg" title="이 테이블 게임"><option value="">기본(운영 게임)</option><option value="xmas">페리 산타만</option><option value="sled">PELI SLIDE</option><option value="tree">트리 점프만</option><option value="run">점프 런만</option><option value="catch">선물 드롭만</option><option value="off">끄기</option></select><div class="ak"></div><button class="rs">🔁 다시 도전 (잠금 해제)</button><div class="r3"><span class="swl"></span><button class="sw" aria-label="앱 띄우기/숨기기"></button></div></div>';
  const find=()=>TABS.find(x=>x.tablet_no===t.tablet_no)||t;
  const savePos=async()=>{const c=find(),p=pos[t.tablet_no];if(!p)return;try{await XB.setTablet({tablet_no:t.tablet_no,table_label:c.table_label,enabled:c.enabled,pos_x:p.x,pos_y:p.y});}catch(e){toast('위치 저장 실패');}};
  el.querySelector('.sw').onclick=async e=>{e.stopPropagation();const c=find();const nv=!isVis(c);pend[t.tablet_no]={v:nv,until:Date.now()+12000};renderBoard();
@@ -577,10 +578,11 @@ function renderFeed(){
  L.innerHTML=WL.map(w=>{
   const on=w.mode==='onsite';let tags='',ln='';
   if(on){tags=w.served_at?'<span class="tag g">증정 완료 '+hhmm(w.served_at)+'</span>':'<span class="tag r">증정 대기</span>';ln='현장 증정 · No.'+esc(w.serial);}
-  else if(w.mode==='capture'){tags='<span class="tag g">캡처 '+esc(w.code||'')+'</span>';ln='쿠폰 캡처 · No.'+esc(w.serial)+(games().length>1?' · '+esc(gName(w.game)):'');}
+  else if(w.mode==='capture'){tags='<span class="tag g">캡처 '+esc(w.code||'')+'</span>';ln='쿠폰 캡처 · No.'+esc(w.serial);}
   else if(w.claimed_at){tags='<span class="tag g">쿠폰 '+esc(w.code)+'</span>'+(w.sent_at?'<span class="tag b">발송 표시</span>':'')+(w.used_at?'<span class="tag a">사용됨</span>':'');
    ln=esc(maskName(w.name))+' · '+esc(maskPhone(w.phone))+' · No.'+esc(w.serial);}
   else{tags='<span class="tag a">정보 입력 중/미입력</span>';ln='쿠폰 발송 · No.'+esc(w.serial);}
+  if(w.game)ln+=' · '+esc(gName(w.game));
   return '<div class="row'+(on&&!w.served_at?' wait':'')+'"><div class="h"><span class="tb">'+esc(tableText(w.table_label||w.tablet_no))+'</span><span class="pz">'+esc(w.prize_name||'')+'</span><span class="tm">'+hhmm(w.won_at)+'</span></div><div class="ln">'+tags+'</div><div class="ln">'+ln+'</div>'+(on&&!w.served_at?'<div style="margin-top:6px"><button class="pri" data-serve="'+w.id+'">증정 완료</button></div>':'')+'</div>';}).join('');
  L.querySelectorAll('[data-serve]').forEach(b=>b.onclick=async()=>{try{await XB.winUpdate(+b.dataset.serve,{served:true});closeAlert(+b.dataset.serve);tick();}catch(e){toast('실패: '+e.message);}});
 }
@@ -630,7 +632,7 @@ $('btnSet').onclick=async()=>{try{SC=await XB.getConfig();}catch(e){toast('설�
  SC=JSON.parse(JSON.stringify(SC));drawSet();$('mSet').classList.add('on');};
 function drawSet(){
  [...$('sMode').children].forEach(b=>b.classList.toggle('on',b.dataset.v===SC.mode));
- $('sCap').value=SC.capture_msg||'';drawGames();$('sExp').value=SC.expiry_days;$('sRet').value=SC.retention_days;$('sRst').value=SC.reset_hours;$('sCamp').value=SC.campaign;$('sNotes').value=(SC.notes||[]).join('\n');
+ $('sCap').value=SC.capture_msg||'';drawGames();$('sExp').value=SC.expiry_days;$('sRet').value=SC.retention_days;{const man=(SC.reset_hours||0)>24;$('sRstMan').checked=man;$('sRst').value=man?2:SC.reset_hours;$('sRst').disabled=man;$('sRstMan').onchange=e=>{$('sRst').disabled=e.target.checked;};}$('sCamp').value=SC.campaign;$('sNotes').value=(SC.notes||[]).join('\n');
  $('sSum').value=lsGet().sumTime||'23:00';
  $('sCoupons').innerHTML=SC.coupons.map((c,i)=>'<div class="cp" data-i="'+i+'"><div>'
   +'<div class="f"><label>사용</label><input type="checkbox" class="c-on" '+(c.on!==false?'checked':'')+' style="width:auto"></div>'
@@ -669,7 +671,7 @@ function shrink(file){return new Promise((res,rej)=>{const fr=new FileReader();f
 $('sMode').onclick=e=>{const b=e.target.closest('button');if(!b)return;SC.mode=b.dataset.v;[...$('sMode').children].forEach(x=>x.classList.toggle('on',x===b));};
 $('sSave').onclick=async()=>{
  const num=(id,d,lo,hi)=>{const v=parseFloat($(id).value);return isNaN(v)?d:Math.min(hi,Math.max(lo,v));};
- SC.expiry_days=Math.round(num('sExp',30,1,365));SC.retention_days=Math.round(num('sRet',30,0,365));SC.reset_hours=num('sRst',2,0.5,24);SC.campaign=($('sCamp').value.trim()||'xmas2026');
+ SC.expiry_days=Math.round(num('sExp',30,1,365));SC.retention_days=Math.round(num('sRet',30,0,365));SC.reset_hours=$('sRstMan').checked?720:num('sRst',2,0.5,24);SC.campaign=($('sCamp').value.trim()||'xmas2026');
  SC.capture_msg=$('sCap').value.trim()||XB.DEF_CONFIG.capture_msg;
  SC.notes=$('sNotes').value.split('\n').map(s=>s.trim()).filter(Boolean);
  if(!SC.coupons.some(c=>c.on!==false)){toast('쿠폰은 하나 이상 사용해야 해요');return;}
@@ -681,7 +683,8 @@ $('purge').onclick=async()=>{if(!confirm('쿠폰 유효기간 + 보유기간이 
 
 function drawGames(){
  if(!Array.isArray(SC.games)||!SC.games.length)SC.games=JSON.parse(JSON.stringify(XB.DEF_CONFIG.games));
- $('sGames').innerHTML=SC.games.map((g,i)=>'<div class="f" data-i="'+i+'" style="flex-wrap:wrap;gap:6px"><input type="checkbox" class="g-on" '+(g.enabled!==false?'checked':'')+' style="width:auto" title="사용"><input class="g-name" value="'+esc(g.name)+'" style="width:190px" placeholder="게임 이름"><small>ID '+esc(g.id)+'</small><input class="g-camp" value="'+esc(g.campaign||'')+'" style="width:130px" placeholder="캠페인"><button class="g-del">삭제</button></div>').join('')+'<div class="f"><button id="gAdd">＋ 게임 추가</button><small>켜진 게임이 2개 이상이면 태블릿 홈에서 게임을 고르게 돼요. 새 게임 파일은 "게임 업데이트"에서 올려요.</small></div>';
+ EXTRA_GAMES.forEach(e=>{if(!SC.games.some(g=>g.id===e.id))SC.games.push(JSON.parse(JSON.stringify(e)));});
+ $('sGames').innerHTML=SC.games.map((g,i)=>'<div class="f" data-i="'+i+'" style="flex-wrap:wrap;gap:6px"><input type="checkbox" class="g-on" '+(g.enabled!==false?'checked':'')+' style="width:auto" title="사용"><input class="g-name" value="'+esc(g.name)+'" style="width:190px" placeholder="게임 이름"><small>ID '+esc(g.id)+'</small><input class="g-camp" value="'+esc(g.campaign||'')+'" style="width:130px" placeholder="캠페인"><button class="g-del">삭제</button></div>').join('')+'<div class="f"><button id="gAdd">＋ 게임 추가</button><small>🎮 미니게임 천국: 체크를 끈 게임은 랜딩에서 \'준비 중\'으로 보여요 (트리 점프·점프 런·선물 드롭·페리 산타=xmas). 새 게임 파일은 "게임 업데이트"에서 올려요.</small></div>';
  $('sGames').querySelectorAll('[data-i]').forEach(r=>{const g=SC.games[+r.dataset.i];
   r.querySelector('.g-on').onchange=e=>g.enabled=e.target.checked;
   r.querySelector('.g-name').oninput=e=>g.name=e.target.value;
