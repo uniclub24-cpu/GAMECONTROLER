@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<meta name="robots" content="noindex">
+<title>내 그림 살리기</title>
+<style>
+  :root { --bg:#fff8ef; --ink:#2b2118; --sub:#7a6a5a; --accent:#ff7a45; --card:#ffffff; --line:#eadccb; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family: system-ui, -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; background:var(--bg); color:var(--ink); }
+  main { max-width:480px; margin:0 auto; padding:20px 16px 40px; }
+  h1 { font-size:24px; margin:8px 0 4px; }
+  .sub { color:var(--sub); margin:0 0 18px; font-size:15px; line-height:1.5; }
+  .table-badge { display:inline-block; background:var(--accent); color:#fff; border-radius:999px; padding:4px 12px; font-weight:700; font-size:14px; margin-bottom:10px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:18px; padding:16px; margin-bottom:14px; }
+  .steps { margin:0; padding-left:20px; line-height:1.7; font-size:15px; }
+  .btn { display:block; width:100%; border:0; border-radius:14px; padding:16px; font-size:18px; font-weight:700; cursor:pointer; }
+  .btn.primary { background:var(--accent); color:#fff; }
+  .btn.ghost { background:transparent; color:var(--sub); border:1px solid var(--line); margin-top:10px; font-size:15px; padding:12px; }
+  .btn:disabled { opacity:.5; }
+  .preview { width:100%; aspect-ratio:1; border-radius:14px; display:flex; align-items:center; justify-content:center; overflow:hidden;
+    background-color:#f3ece2; background-image:linear-gradient(45deg,#e8dfd3 25%,transparent 25%,transparent 75%,#e8dfd3 75%),linear-gradient(45deg,#e8dfd3 25%,transparent 25%,transparent 75%,#e8dfd3 75%);
+    background-size:24px 24px; background-position:0 0,12px 12px; }
+  .preview canvas { max-width:88%; max-height:88%; animation:wob 1.6s ease-in-out infinite; }
+  @keyframes wob { 0%,100%{transform:translateY(0) rotate(-3deg) scale(1,1)} 50%{transform:translateY(-10px) rotate(3deg) scale(1.03,.97)} }
+  label { display:block; font-size:14px; color:var(--sub); margin:12px 0 6px; }
+  input[type=text], select { width:100%; font-size:17px; padding:12px; border-radius:12px; border:1px solid var(--line); background:#fff; color:var(--ink); }
+  input[type=range] { width:100%; }
+  .msg { padding:12px 14px; border-radius:12px; font-size:15px; line-height:1.5; margin-bottom:14px; background:#fde8e4; color:#a1311a; }
+  .note { font-size:12px; color:var(--sub); line-height:1.5; margin-top:12px; }
+  .hidden { display:none !important; }
+  .spinner { width:28px; height:28px; border:3px solid var(--line); border-top-color:var(--accent); border-radius:50%; animation:spin 1s linear infinite; flex:none; }
+  @keyframes spin { to { transform:rotate(360deg) } }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#1d1813; --ink:#f4ebe0; --sub:#b9a993; --card:#29221b; --line:#3d3328; }
+    input[type=text], select { background:#29221b; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <div id="tableBadge" class="table-badge hidden"></div>
+  <h1>내 그림이 살아나요!</h1>
+  <p class="sub">종이에 그린 그림을 찍어서 올리면, 우리 테이블 주문 태블릿에 캐릭터로 나타나 <span id="lifeMin">30</span>분 동안 놀다 가요.</p>
+
+  <div id="msg" class="msg hidden"></div>
+
+  <section id="stepShoot">
+    <div class="card">
+      <ol class="steps">
+        <li>그림을 <b>밝은 곳</b>에 놓아요.</li>
+        <li><b>종이 전체</b>가 보이게, 그림만 찍어요.</li>
+        <li>사람 얼굴이나 다른 사진은 올라가지 않아요.</li>
+      </ol>
+    </div>
+    <input id="file" type="file" accept="image/*" capture="environment" class="hidden">
+    <button id="shoot" class="btn primary">📷 그림 찍기</button>
+  </section>
+
+  <section id="stepWork" class="hidden">
+    <div class="card" style="display:flex;gap:12px;align-items:center"><div class="spinner"></div><div>그림을 오려내는 중이에요…</div></div>
+  </section>
+
+  <section id="stepConfirm" class="hidden">
+    <div class="card">
+      <div class="preview"><canvas id="out"></canvas></div>
+      <label for="strength">배경 지우기 강도 (그림이 잘리면 오른쪽으로)</label>
+      <input id="strength" type="range" min="0.6" max="1.6" step="0.1" value="1">
+      <label for="name">캐릭터 이름 (선택)</label>
+      <input id="name" type="text" maxlength="10" placeholder="예: 공룡 뽀뽀" autocomplete="off">
+      <div id="tablePick">
+        <label for="table">테이블 번호</label>
+        <select id="table"></select>
+      </div>
+    </div>
+    <button id="send" class="btn primary">✨ 태블릿으로 보내기</button>
+    <button id="retake" class="btn ghost">다시 찍기</button>
+  </section>
+
+  <section id="stepDone" class="hidden">
+    <div class="card" style="text-align:center">
+      <div style="font-size:48px">🎉</div>
+      <p style="font-size:18px;font-weight:700;margin:6px 0">태블릿을 보세요!</p>
+      <p class="sub" style="margin:0">곧 캐릭터가 나타나요. 가끔 숨거나 다른 테이블에 놀러 갔다가 돌아와요.</p>
+    </div>
+    <button id="again" class="btn ghost">그림 하나 더 올리기</button>
+  </section>
+
+  <p class="note">원본 사진은 이 폰 밖으로 나가지 않아요. 배경을 지운 그림만 매장 태블릿으로 보내지고, 시간이 지나면 자동으로 지워져요.</p>
+</main>
+
+<script src="kd-api.js"></script>
+<script src="cutout.js"></script>
+<script>
+(() => {
+  const P = KD.hashParams();
+  const rpc = KD.make(P.u, P.k);
+  const $ = id => document.getElementById(id);
+  const show = id => ['stepShoot', 'stepWork', 'stepConfirm', 'stepDone'].forEach(s => $(s).classList.toggle('hidden', s !== id));
+  const msg = text => { const m = $('msg'); m.textContent = text || ''; m.classList.toggle('hidden', !text); };
+  let srcData = null, result = null, tables = 10;
+
+  if (!P.q || !P.k) { msg('QR 코드를 다시 찍어 주세요. (매장 정보가 없어요)'); $('shoot').disabled = true; }
+  if (P.t) { $('tableBadge').textContent = P.t + '번 테이블'; $('tableBadge').classList.remove('hidden'); $('tablePick').classList.add('hidden'); }
+  const fillTables = () => { const sel = $('table'); sel.innerHTML = ''; for (let t = 1; t <= tables; t++) sel.add(new Option(t + '번 테이블', t)); if (P.t) sel.value = P.t; };
+  fillTables();
+  if (P.q && P.k) rpc('kd_qr_info', { p_qr: P.q }).then(j => {
+    if (!j) { msg('지금은 이 매장에서 그림 올리기를 쉬고 있어요.'); $('shoot').disabled = true; return; }
+    tables = j.tables; $('lifeMin').textContent = j.life_min; fillTables();
+  }).catch(() => {});
+
+  $('shoot').onclick = () => $('file').click();
+  $('retake').onclick = $('again').onclick = () => { msg(''); $('file').value = ''; show('stepShoot'); };
+
+  $('file').onchange = async e => {
+    const f = e.target.files[0]; if (!f) return;
+    msg(''); show('stepWork');
+    try {
+      const bmp = await loadImage(f);
+      const MAX = 900;
+      const s = Math.min(1, MAX / Math.max(bmp.width, bmp.height));
+      const c = document.createElement('canvas');
+      c.width = Math.round(bmp.width * s); c.height = Math.round(bmp.height * s);
+      c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+      srcData = c.getContext('2d').getImageData(0, 0, c.width, c.height);
+      $('strength').value = 1;
+      run();
+    } catch (err) { msg('사진을 읽지 못했어요. 다시 찍어 주세요.'); show('stepShoot'); }
+  };
+  $('strength').oninput = () => { if (srcData) run(); };
+
+  function run() {
+    setTimeout(() => {
+      result = KidsCutout.cutout(srcData, { strength: parseFloat($('strength').value) });
+      if (!result.ok) {
+        msg(result.reason);
+        if (result.notPaper) { srcData = null; show('stepShoot'); } else { $('send').disabled = true; show('stepConfirm'); }
+        return;
+      }
+      msg(''); $('send').disabled = false;
+      const out = $('out');
+      const k = Math.min(1, 420 / Math.max(result.width, result.height)); // 태블릿용 최대 420px
+      const tmp = document.createElement('canvas'); tmp.width = result.width; tmp.height = result.height;
+      tmp.getContext('2d').putImageData(new ImageData(result.data, result.width, result.height), 0, 0);
+      out.width = Math.round(result.width * k); out.height = Math.round(result.height * k);
+      const g = out.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(tmp, 0, 0, out.width, out.height);
+      show('stepConfirm');
+    }, 30);
+  }
+
+  $('send').onclick = async () => {
+    $('send').disabled = true;
+    try {
+      await rpc('kd_upload', { p_qr: P.q, p_table: P.t || parseInt($('table').value, 10), p_name: $('name').value, p_png: $('out').toDataURL('image/png') });
+      srcData = null; result = null; $('name').value = '';
+      msg(''); show('stepDone');
+    } catch (err) {
+      msg(err.status ? String(err.message) : '보내지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.');
+    } finally { $('send').disabled = false; }
+  };
+
+  async function loadImage(file) {
+    if (window.createImageBitmap) {
+      try { return await createImageBitmap(file, { imageOrientation: 'from-image' }); } catch (_) {}
+    }
+    return await new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = rej; im.src = URL.createObjectURL(file); });
+  }
+})();
+</script>
+</body>
+</html>

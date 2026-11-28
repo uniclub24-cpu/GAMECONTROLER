@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>그림 친구 미리보기</title>
+<style>
+  :root { --bg:#f6f3ee; --ink:#1f1a15; --sub:#6d6256; --card:#fff; --line:#e4ddd2; --accent:#e8452c; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; height:100%; background:var(--bg); color:var(--ink); font-family:system-ui,-apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif; }
+  .bar { display:flex; flex-wrap:wrap; gap:8px; align-items:center; padding:10px 16px; border-bottom:1px solid var(--line); background:var(--card); }
+  .bar b { margin-right:auto; font-size:15px; }
+  .bar button, .bar label.btn { border:1px solid var(--line); background:var(--bg); color:var(--ink); border-radius:10px; padding:8px 12px; font-size:14px; cursor:pointer; }
+  .bar button.on { background:var(--accent); color:#fff; border-color:var(--accent); }
+  .stagewrap { position:relative; height:calc(100% - 58px); overflow:hidden; }
+  /* 주문 앱 흉내 (실제로는 외부 업체 앱) */
+  .order { position:absolute; inset:0; display:grid; grid-template-columns:180px 1fr; }
+  .cats { background:#2b2420; color:#f3e9de; padding:18px 0; }
+  .cats div { padding:14px 20px; font-size:15px; } .cats div.on { background:var(--accent); }
+  .menu { padding:18px; display:grid; grid-template-columns:repeat(auto-fill,minmax(160px,1fr)); gap:14px; align-content:start; overflow:auto; }
+  .item { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:12px; cursor:pointer; }
+  .item .ph { height:90px; border-radius:10px; background:linear-gradient(135deg,#f0c27b,#e0843c); margin-bottom:8px; }
+  .item:active { transform:scale(.98); }
+  .cart { position:absolute; inset:0; background:rgba(20,15,10,.45); display:none; align-items:center; justify-content:center; }
+  .cart.on { display:flex; }
+  .cart .box { background:var(--card); border-radius:18px; padding:24px; width:min(420px,90%); }
+  .cart .pay { margin-top:16px; background:var(--accent); color:#fff; border:0; border-radius:12px; padding:14px; width:100%; font-size:17px; font-weight:700; }
+  canvas#fx { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; opacity:.8; } /* 유령: 터치 통과 + 투명도 0.8 */
+  .toast { position:absolute; left:50%; bottom:16px; transform:translateX(-50%); background:#1f1a15; color:#fff; padding:8px 14px; border-radius:999px; font-size:13px; opacity:0; transition:opacity .3s; pointer-events:none; }
+  .toast.on { opacity:.9; }
+  @media (max-width:640px) { .order { grid-template-columns:90px 1fr; } .cats div { padding:12px 10px; font-size:13px; } }
+  @media (prefers-color-scheme: dark) { :root { --bg:#1b1815; --ink:#f2ebe2; --sub:#a99b8b; --card:#262119; --line:#3a3229; } }
+</style>
+</head>
+<body>
+<div class="bar">
+  <b id="title">그림 친구 미리보기 · 데모</b>
+  <label class="btn">📷 내 그림 사진 넣기<input id="file" type="file" accept="image/*" hidden></label>
+  <button id="cartBtn">장바구니 화면 흉내</button>
+  <button id="hideBtn">숨바꼭질 지금</button>
+</div>
+<div class="stagewrap" id="wrap">
+  <div class="order">
+    <div class="cats"><div class="on">추천 메뉴</div><div>치킨</div><div>사이드</div><div>음료</div></div>
+    <div class="menu" id="menu"></div>
+  </div>
+  <div class="cart" id="cart"><div class="box"><h3 style="margin:0 0 8px">장바구니</h3><div style="color:var(--sub)">후라이드 치킨 × 1 · 20,000원</div><button class="pay" id="closeCart">결제하기 (흉내)</button></div></div>
+  <canvas id="fx"></canvas>
+  <div class="toast" id="toast"></div>
+</div>
+
+<script src="kd-api.js"></script>
+<script src="cutout.js"></script>
+<script src="kd-motion.js"></script>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const wrap = $('wrap'), cv = $('fx'), g = cv.getContext('2d');
+  const toast = s => { const t = $('toast'); t.textContent = s; t.classList.add('on'); clearTimeout(t._t); t._t = setTimeout(() => t.classList.remove('on'), 1800); };
+  for (const n of ['후라이드 치킨', '양념 치킨', '반반 치킨', '치즈볼', '감자튀김', '콜라', '사이다', '샐러드']) {
+    const d = document.createElement('div'); d.className = 'item'; d.innerHTML = '<div class="ph"></div><div>' + n + '</div><div style="color:var(--sub);font-size:13px">20,000원</div>';
+    d.onclick = () => toast(n + ' 눌림 — 캐릭터가 막지 않아요'); $('menu').appendChild(d);
+  }
+  let dpr = 1, stage;
+  function fit() {
+    dpr = Math.min(2, window.devicePixelRatio || 1);
+    const r = wrap.getBoundingClientRect();
+    cv.width = r.width * dpr; cv.height = r.height * dpr;
+    if (!stage) stage = new KDMotion.Stage(r.width, r.height); else stage.resize(r.width, r.height);
+  }
+  fit(); addEventListener('resize', fit);
+
+  // 사람이 화면을 만지면 캐릭터가 비켜선다 (앱에서는 화면 어디를 만졌는지 알림만 받음)
+  wrap.addEventListener('pointerdown', () => stage.touch(), true);
+  $('cartBtn').onclick = () => { const on = !$('cart').classList.contains('on'); $('cart').classList.toggle('on', on); $('cartBtn').classList.toggle('on', on); stage.setMode(on ? 'order' : 'calm'); };
+  $('closeCart').onclick = () => $('cartBtn').click();
+  $('hideBtn').onclick = e => { e.stopPropagation(); for (const c of stage.chars.values()) if (c.state === 'wander') c.hide(stage, false); };
+
+  let last = performance.now();
+  (function loop(now) {
+    const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    stage.step(dt);
+    g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, cv.width, cv.height);
+    stage.draw(g);
+    requestAnimationFrame(loop);
+  })(last);
+
+  const P = KD.hashParams();
+  const params = new URLSearchParams(location.hash.replace(/^#/, ''));
+  const store = params.get('store'), table = parseInt(params.get('t'), 10);
+
+  if (store && table && P.k) {
+    // 실제 서버 모드: 태블릿 앱과 똑같이 3초마다 물어본다
+    $('title').textContent = '그림 친구 미리보기 · ' + table + '번 테이블 (실제 서버)';
+    const rpc = KD.make(P.u, P.k), imgs = new Map(), loading = new Set();
+    const tick = async () => {
+      try {
+        const r = await rpc('kd_poll', { p_key: store, p_table: table });
+        for (const c of r.characters) if (!imgs.has(c.id) && !loading.has(c.id)) {
+          loading.add(c.id);
+          rpc('kd_img', { p_key: store, p_id: c.id }).then(src => { if (!src) return; const im = new Image(); im.onload = () => { imgs.set(c.id, im); loading.delete(c.id); }; im.src = src; }).catch(() => loading.delete(c.id));
+        }
+        stage.sync(r.characters, c => imgs.get(c.id));
+      } catch (e) { toast('서버 연결 실패: ' + e.message); }
+    };
+    tick(); setInterval(tick, 3000);
+  } else {
+    // 데모 모드: 이 브라우저 안에서 그린 예시 그림 3개
+    let list = [];
+    const add = (img, info) => { const id = 'd' + list.length; list.push(Object.assign({ id, img }, info)); stage.sync(list, c => c.img); };
+    for (const [paint, info] of [[dino, { name: '초록 공룡', home: 3 }], [sun, { name: '해님', home: 7, visiting: true }], [fish, { name: '', home: 3 }]]) {
+      const r = KidsCutout.cutout(paint(), {});
+      if (r.ok) add(toCanvas(r), info);
+    }
+    $('file').onchange = async e => {
+      const f = e.target.files[0]; if (!f) return;
+      const bmp = await createImageBitmap(f, { imageOrientation: 'from-image' });
+      const s = Math.min(1, 900 / Math.max(bmp.width, bmp.height)), c = document.createElement('canvas');
+      c.width = Math.round(bmp.width * s); c.height = Math.round(bmp.height * s); c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+      const r = KidsCutout.cutout(c.getContext('2d').getImageData(0, 0, c.width, c.height), {});
+      if (!r.ok) return toast(r.reason);
+      add(toCanvas(r), { name: '내 그림', home: 3 }); toast('내 그림 친구가 들어와요!');
+      e.target.value = '';
+    };
+  }
+
+  function toCanvas(r) { const c = document.createElement('canvas'); c.width = r.width; c.height = r.height; c.getContext('2d').putImageData(new ImageData(r.data, r.width, r.height), 0, 0); return c; }
+  // ---- 예시 그림 (색연필 느낌으로 그린 뒤, 실제 사진처럼 배경 지우기 과정을 똑같이 거침) ----
+  function sheet() { const c = document.createElement('canvas'); c.width = 700; c.height = 560; const x = c.getContext('2d'); x.fillStyle = '#f2eee6'; x.fillRect(0, 0, 700, 560); return [c, x]; }
+  function scrib(x, cx, cy, rx, ry, col, n) { x.strokeStyle = col; x.lineWidth = 3; x.globalAlpha = .75; x.lineCap = 'round'; for (let i = 0; i < n; i++) { const a = Math.random() * 6.28, r = Math.sqrt(Math.random()); const px = cx + Math.cos(a) * rx * r, py = cy + Math.sin(a) * ry * r; x.beginPath(); x.moveTo(px - 7, py + 5); x.lineTo(px + 7, py - 5); x.stroke(); } x.globalAlpha = 1; }
+  function dino() { const [c, x] = sheet(); scrib(x, 330, 300, 150, 95, '#4fae46', 1800); scrib(x, 480, 200, 60, 52, '#4fae46', 500); scrib(x, 330, 310, 95, 45, '#f1df5c', 500);
+    x.strokeStyle = '#2b5a28'; x.lineWidth = 4; x.beginPath(); x.ellipse(330, 300, 152, 97, 0, 0, 6.28); x.stroke(); x.beginPath(); x.ellipse(480, 200, 62, 54, 0, 0, 6.28); x.stroke();
+    x.fillStyle = '#222'; x.beginPath(); x.arc(497, 188, 8, 0, 6.28); x.fill(); x.lineWidth = 13; x.strokeStyle = '#469c3e'; for (const p of [260, 310, 360, 400]) { x.beginPath(); x.moveTo(p, 385); x.lineTo(p, 450); x.stroke(); }
+    for (let i = 0; i < 5; i++) { x.fillStyle = '#e8584a'; x.beginPath(); x.moveTo(230 + i * 45, 215 - (i % 2) * 4); x.lineTo(250 + i * 45, 175); x.lineTo(270 + i * 45, 215); x.fill(); } return c.getContext('2d').getImageData(0, 0, 700, 560); }
+  function sun() { const [c, x] = sheet(); scrib(x, 350, 280, 110, 110, '#f6b73c', 1600); x.strokeStyle = '#e07b22'; x.lineWidth = 9; for (let i = 0; i < 12; i++) { const a = i / 12 * 6.28; x.beginPath(); x.moveTo(350 + Math.cos(a) * 125, 280 + Math.sin(a) * 125); x.lineTo(350 + Math.cos(a) * 175, 280 + Math.sin(a) * 175); x.stroke(); }
+    x.fillStyle = '#3a2a1a'; x.beginPath(); x.arc(315, 260, 10, 0, 6.28); x.arc(385, 260, 10, 0, 6.28); x.fill(); x.lineWidth = 5; x.strokeStyle = '#c0392b'; x.beginPath(); x.arc(350, 295, 38, 0.2, 2.94); x.stroke(); return c.getContext('2d').getImageData(0, 0, 700, 560); }
+  function fish() { const [c, x] = sheet(); scrib(x, 330, 280, 140, 80, '#4aa3e0', 1500); scrib(x, 500, 280, 55, 70, '#e46ba8', 500); x.strokeStyle = '#1f5f8f'; x.lineWidth = 4; x.beginPath(); x.ellipse(330, 280, 142, 82, 0, 0, 6.28); x.stroke();
+    x.fillStyle = '#222'; x.beginPath(); x.arc(250, 260, 9, 0, 6.28); x.fill(); for (let i = 0; i < 4; i++) { x.strokeStyle = '#f6d65a'; x.lineWidth = 8; x.beginPath(); x.arc(310 + i * 40, 280, 24, -1, 1); x.stroke(); } return c.getContext('2d').getImageData(0, 0, 700, 560); }
+})();
+</script>
+</body>
+</html>
