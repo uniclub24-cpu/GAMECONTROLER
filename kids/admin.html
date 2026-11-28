@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>아이 그림 관제</title>
+<style>
+  :root { --bg:#f6f3ee; --ink:#1f1a15; --sub:#6d6256; --card:#fff; --line:#e4ddd2; --accent:#e8452c; --ok:#2e8b57; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font-family:system-ui,-apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif; }
+  main { max-width:1100px; margin:0 auto; padding:20px 16px 60px; }
+  h1 { font-size:22px; margin:0 0 4px; } h2 { font-size:17px; margin:0 0 12px; }
+  .sub { color:var(--sub); font-size:14px; margin:0 0 18px; line-height:1.5; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:16px; margin-bottom:16px; }
+  .row { display:flex; flex-wrap:wrap; gap:10px; align-items:end; }
+  .row > label { display:flex; flex-direction:column; gap:4px; font-size:13px; color:var(--sub); }
+  input, select { font-size:15px; padding:9px 10px; border-radius:10px; border:1px solid var(--line); background:var(--card); color:var(--ink); min-width:0; }
+  button { font-size:14px; padding:10px 14px; border-radius:10px; border:1px solid var(--line); background:var(--bg); color:var(--ink); cursor:pointer; }
+  button.primary { background:var(--accent); border-color:var(--accent); color:#fff; font-weight:700; }
+  button.danger { background:#b3261e; border-color:#b3261e; color:#fff; font-weight:700; }
+  .hidden { display:none !important; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:12px; }
+  .pic { border:1px solid var(--line); border-radius:12px; padding:10px; text-align:center; font-size:13px;
+    background-image:linear-gradient(45deg,#eee6da 25%,transparent 25%,transparent 75%,#eee6da 75%),linear-gradient(45deg,#eee6da 25%,transparent 25%,transparent 75%,#eee6da 75%); background-size:16px 16px; background-position:0 0,8px 8px; }
+  .pic img { width:100%; height:110px; object-fit:contain; }
+  .pic .meta { background:var(--card); border-radius:8px; padding:6px; margin-top:6px; line-height:1.4; }
+  .pic button { margin-top:6px; width:100%; padding:6px; font-size:13px; }
+  .msg { font-size:14px; margin-top:10px; color:var(--sub); }
+  .qrs { display:grid; grid-template-columns:repeat(auto-fill,minmax(220px,1fr)); gap:14px; }
+  .qr { border:2px dashed #d7cbbb; border-radius:16px; padding:14px; text-align:center; background:#fff; color:#1f1a15; break-inside:avoid; }
+  .qr .t { font-size:22px; font-weight:800; } .qr .h { font-size:14px; margin:4px 0 8px; }
+  .qr img { width:170px; height:170px; image-rendering:pixelated; }
+  .qr .f { font-size:11px; color:#6d6256; margin-top:6px; line-height:1.4; }
+  .qr a { font-size:11px; color:#6d6256; }
+  @media print {
+    body { background:#fff; } main { padding:0; max-width:none; }
+    .noprint { display:none !important; } .card { border:0; padding:0; }
+    .qrs { grid-template-columns:repeat(3,1fr); }
+  }
+  @media (prefers-color-scheme: dark) { :root:not(.print) { --bg:#1b1815; --ink:#f2ebe2; --sub:#a99b8b; --card:#262119; --line:#3a3229; } }
+</style>
+</head>
+<body>
+<main>
+  <div class="noprint">
+    <h1>아이 그림 살리기 · 관제</h1>
+    <p class="sub">테이블별 QR 인쇄, 지금 떠 있는 그림 확인·삭제, 전체 리셋. 관제(같은 주소)에서 로그인해 두었다면 그대로 이어서 쓸 수 있어요.</p>
+
+    <div class="card" id="loginCard">
+      <h2>로그인</h2>
+      <div class="row">
+        <label style="flex:2 1 260px">서버 주소<input id="inUrl"></label>
+        <label style="flex:2 1 260px">공개 키 (anon 또는 sb_publishable_…)<input id="inKey"></label>
+        <label style="flex:1 1 200px">이메일<input id="inMail" type="email" autocomplete="username"></label>
+        <label style="flex:1 1 160px">비밀번호<input id="inPw" type="password" autocomplete="current-password"></label>
+        <button class="primary" id="loginBtn">로그인</button>
+      </div>
+      <div class="msg" id="loginMsg"></div>
+    </div>
+
+    <div id="app" class="hidden">
+      <div class="card">
+        <h2>매장 설정</h2>
+        <div class="row">
+          <label style="flex:1 1 160px">매장 코드<input id="store" placeholder="태블릿 앱과 같은 매장 코드"></label>
+          <label style="width:110px">테이블 수<input id="tables" type="number" min="1" max="200"></label>
+          <label style="width:130px">유지 시간(분)<input id="life" type="number" min="1" max="1440"></label>
+          <label style="width:110px">사용<select id="enabled"><option value="1">켜기</option><option value="0">끄기</option></select></label>
+          <button id="loadBtn">불러오기</button>
+          <button class="primary" id="saveBtn">저장</button>
+        </div>
+        <div class="msg" id="setupMsg"></div>
+        <div style="margin-top:8px;font-size:12px;color:var(--sub)">처음 쓰는 매장 코드면 저장할 때 새로 등록돼요. 기존 게임 설정은 바뀌지 않아요. <button id="loginOut" style="padding:4px 8px;font-size:12px">로그아웃</button></div>
+      </div>
+
+      <div class="card">
+        <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:12px">
+          <h2 style="margin:0">지금 떠 있는 그림 <span id="cnt" style="color:var(--sub);font-weight:400"></span></h2>
+          <div class="row"><button id="refreshBtn">새로고침</button><button class="danger" id="resetBtn">전체 리셋</button></div>
+        </div>
+        <div class="grid" id="pics"></div>
+        <div class="msg" id="listMsg"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card hidden" id="qrCard">
+    <div class="row noprint" style="justify-content:space-between;align-items:center;margin-bottom:12px">
+      <h2 style="margin:0">테이블 QR</h2>
+      <div class="row"><button id="newQrBtn">QR 전부 새로 발급</button><button class="primary" onclick="print()">인쇄</button></div>
+    </div>
+    <div class="qrs" id="qrs"></div>
+  </div>
+</main>
+
+<script src="qrcode.js"></script>
+<script src="kd-api.js"></script>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const LSK = 'xmas_ctl', SESS = 'xmas_admin_session', KDK = 'kd_admin'; // 관제와 같은 저장 이름을 함께 씀
+  const ls = k => { try { return JSON.parse(localStorage.getItem(k) || 'null') || {}; } catch (_) { return {}; } };
+  const lsSet = (k, o) => { try { localStorage.setItem(k, JSON.stringify(Object.assign(ls(k), o))); } catch (_) {} };
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  let C = { url: ls(LSK).url || KD.DEF_URL, key: ls(LSK).key || '' }, S = ls(SESS), cur = null;
+
+  $('inUrl').value = C.url; $('inKey').value = C.key; $('inMail').value = S.email || ls(LSK).email || '';
+  $('store').value = ls(KDK).store || '';
+
+  async function token() {
+    if (!S.token) throw new Error('로그인이 필요해요');
+    if (S.exp && Date.now() > S.exp - 60000 && S.refresh) {
+      const r = await fetch(C.url.replace(/\/+$/, '') + '/auth/v1/token?grant_type=refresh_token', { method: 'POST', headers: { apikey: C.key, 'Content-Type': 'application/json' }, body: JSON.stringify({ refresh_token: S.refresh }) });
+      const j = await r.json(); if (!r.ok) { showLogin(); throw new Error('로그인이 만료됐어요. 다시 로그인해 주세요'); }
+      saveSess(j, S.email);
+    }
+    return S.token;
+  }
+  function saveSess(j, email) { S = { token: j.access_token, refresh: j.refresh_token, exp: Date.now() + (j.expires_in || 3600) * 1000, email }; try { localStorage.setItem(SESS, JSON.stringify(S)); } catch (_) {} }
+  const admin = async (fn, args) => KD.make(C.url, C.key, await token())(fn, args);
+  const showLogin = () => { $('loginCard').classList.remove('hidden'); $('app').classList.add('hidden'); $('qrCard').classList.add('hidden'); };
+  const showApp = () => { $('loginCard').classList.add('hidden'); $('app').classList.remove('hidden'); if ($('store').value) load(); };
+
+  $('loginBtn').onclick = async () => {
+    C.url = $('inUrl').value.trim() || KD.DEF_URL; C.key = $('inKey').value.trim();
+    $('loginMsg').textContent = '로그인 중…';
+    try {
+      const r = await fetch(C.url.replace(/\/+$/, '') + '/auth/v1/token?grant_type=password', { method: 'POST', headers: { apikey: C.key, 'Content-Type': 'application/json' }, body: JSON.stringify({ email: $('inMail').value.trim(), password: $('inPw').value }) });
+      const j = await r.json(); if (!r.ok) throw new Error(j.error_description || j.msg || j.message || '로그인에 실패했어요');
+      saveSess(j, $('inMail').value.trim()); lsSet(LSK, { url: C.url, key: C.key, email: S.email });
+      $('loginMsg').textContent = ''; $('inPw').value = ''; showApp();
+    } catch (e) { $('loginMsg').textContent = e.message; }
+  };
+  $('loginOut').onclick = () => { S = {}; try { localStorage.removeItem(SESS); } catch (_) {} showLogin(); };
+
+  async function setup(extra) {
+    const store = $('store').value.trim(); if (!store) { $('setupMsg').textContent = '매장 코드를 넣어 주세요'; return; }
+    lsSet(KDK, { store });
+    try {
+      cur = await admin('kd_admin_setup', Object.assign({ p_key: store }, extra || {}));
+      $('tables').value = cur.tables; $('life').value = cur.life_min; $('enabled').value = cur.enabled ? '1' : '0';
+      $('setupMsg').textContent = '불러왔어요 · 테이블 ' + cur.tables + '개 · ' + cur.life_min + '분 뒤 사라짐 · ' + (cur.enabled ? '켜짐' : '꺼짐');
+      drawQrs(); list();
+    } catch (e) { $('setupMsg').textContent = e.message; }
+  }
+  const load = () => setup();
+  $('loadBtn').onclick = load;
+  $('saveBtn').onclick = () => setup({ p_tables: parseInt($('tables').value, 10) || null, p_life_min: parseInt($('life').value, 10) || null, p_enabled: $('enabled').value === '1' });
+  let newQrArmed = 0;
+  $('newQrBtn').onclick = () => {
+    if (Date.now() - newQrArmed > 4000) { newQrArmed = Date.now(); $('newQrBtn').textContent = '한 번 더 누르면 예전 QR은 못 써요'; return; }
+    newQrArmed = 0; $('newQrBtn').textContent = 'QR 전부 새로 발급'; setup({ p_new_qr: true });
+  };
+
+  function drawQrs() {
+    const base = location.href.replace(/[#?].*$/, '').replace(/[^/]*$/, '');
+    const box = $('qrs'); box.innerHTML = '';
+    for (let t = 1; t <= cur.tables; t++) {
+      let link = base + '#q=' + cur.qr_token + '&t=' + t + '&k=' + encodeURIComponent(C.key);
+      if (C.url.replace(/\/+$/, '') !== KD.DEF_URL) link += '&u=' + encodeURIComponent(C.url);
+      const qr = qrcode(0, 'M'); qr.addData(link); qr.make();
+      const d = document.createElement('div'); d.className = 'qr';
+      d.innerHTML = '<div class="t">' + t + '번 테이블</div><div class="h">🖍️ 내 그림이 태블릿에 살아나요!</div>' +
+        '<img alt="" src="' + qr.createDataURL(6, 2) + '">' +
+        '<div class="f">종이에 그림을 그리고 QR을 찍어 올려 주세요.<br>' + cur.life_min + '분 뒤 자동으로 사라져요.</div>' +
+        '<div class="noprint"><a href="' + esc(link) + '" target="_blank">열어보기</a> · <a href="preview.html#store=' + encodeURIComponent(cur.store_key) + '&t=' + t + '&k=' + encodeURIComponent(C.key) + (link.includes('&u=') ? '&u=' + encodeURIComponent(C.url) : '') + '" target="_blank">태블릿 미리보기</a></div>';
+      box.appendChild(d);
+    }
+    $('qrCard').classList.remove('hidden');
+  }
+
+  async function list() {
+    if (!cur) return;
+    try {
+      const rows = await admin('kd_admin_list', { p_key: cur.store_key });
+      $('cnt').textContent = '(' + rows.length + ')';
+      $('pics').innerHTML = rows.map(r => '<div class="pic"><img alt="" src="' + esc(r.png) + '"><div class="meta"><b>' + esc(r.name || '이름 없음') + '</b><br>' + r.home + '번 테이블 그림 · 지금 ' + r.at + '번<br>' +
+        new Date(r.created_at).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' }) + ' 올림</div><button data-id="' + r.id + '">내리기</button></div>').join('');
+      $('listMsg').textContent = rows.length ? '' : '지금 떠 있는 그림이 없어요.';
+    } catch (e) { $('listMsg').textContent = e.message; }
+  }
+  $('pics').onclick = async e => {
+    const id = e.target.dataset && e.target.dataset.id; if (!id) return;
+    e.target.disabled = true;
+    try { await admin('kd_admin_delete', { p_key: cur.store_key, p_id: Number(id) }); } catch (err) { $('listMsg').textContent = err.message; }
+    list();
+  };
+  $('refreshBtn').onclick = list;
+  let resetArmed = 0;
+  $('resetBtn').onclick = async () => {
+    if (!cur) return;
+    if (Date.now() - resetArmed > 4000) { resetArmed = Date.now(); $('resetBtn').textContent = '한 번 더 누르면 모두 삭제'; return; }
+    resetArmed = 0; $('resetBtn').textContent = '전체 리셋';
+    try { const r = await admin('kd_admin_reset', { p_key: cur.store_key }); await list(); $('listMsg').textContent = r.deleted + '개를 지웠어요. 태블릿에서는 몇 초 안에 사라져요.'; } catch (e) { $('listMsg').textContent = e.message; }
+  };
+  setInterval(() => { if (cur && !document.hidden) list(); }, 15000);
+
+  if (S.token && C.key) showApp(); else showLogin();
+})();
+</script>
+</body>
+</html>
